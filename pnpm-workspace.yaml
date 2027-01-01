@@ -5,7 +5,15 @@ allowBuilds:
   esbuild: true
   sharp: true
 
-# The minimatch globparts DoS fix exists only in 11.x; eslint and typescript-eslint still declare ^10.
-# Drop this once they move to 11.
+minimumReleaseAgeExclude:
+  # Patched minimatch and the minimum glob matcher it accepts.
+  - minimatch@11.0.25
+  - '@isaacs/nonrecursive-glob-match@1.1.13'
+
 overrides:
-  minimatch: ^11.0.3
+  # ESLint and typescript-eslint still allow versions affected by minimatch advisories.
+  minimatch: ^11.0.25
+  "semver@>=7 <7.8.6": ^7.8.6
+  # Astro's SVG optimizer still requests css-select 6 with older css-what and domutils.
+  svgo>css-select: ^7.0.0
+  svgo>css-what: ^8.1.0
