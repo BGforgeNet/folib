@@ -9,6 +9,14 @@ declare const SCRIPT_REALNAME: string;
 export const FLOAT1 = 1.0;
 
 /**
+ * Converts a number to a Fallout float. Use `float(a) / b` for fractional division.
+ * @inline
+ */
+export function float(value: number): number {
+    return (1.0 * value);
+}
+
+/**
  * Logs a message to debug.log. Requires `SCRIPT_REALNAME` define to be set.
  * @param msg log message
  * @inline

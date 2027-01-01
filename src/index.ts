@@ -329,6 +329,7 @@ export { SKILL, STAT } from './sfall/define_lite';
 
 // Re-export helpers from define
 export {
+    float,
     FLOAT1,
     ndebug,
 } from './define';
