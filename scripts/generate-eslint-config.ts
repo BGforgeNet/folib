@@ -4,7 +4,7 @@
  * Reads exported function and const names from base.d.ts, sfall.d.ts, and types.d.ts,
  * then writes them as sorted arrays for use in the ESLint config.
  *
- * Run with: pnpm exec tsx scripts/generate-eslint-config.ts
+ * Run with: pnpm generate:eslint. Pass --check to verify the generated file.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -66,8 +66,15 @@ ${formatArray(sfallNames)}
 `
 
 const outPath = join(ROOT, 'eslint-config/reserved-words.js')
-writeFileSync(outPath, output, 'utf-8')
+if (process.argv.includes('--check')) {
+  if (readFileSync(outPath, 'utf-8') !== output) {
+    console.error('eslint-config/reserved-words.js is stale. Run pnpm generate:eslint.')
+    process.exitCode = 1
+  }
+} else {
+  writeFileSync(outPath, output, 'utf-8')
 
-console.log(`Generated ${outPath}`)
-console.log(`  SSL reserved words: ${sslNames.length}`)
-console.log(`  Sfall reserved words: ${sfallNames.length}`)
+  console.log(`Generated ${outPath}`)
+  console.log(`  SSL reserved words: ${sslNames.length}`)
+  console.log(`  Sfall reserved words: ${sfallNames.length}`)
+}

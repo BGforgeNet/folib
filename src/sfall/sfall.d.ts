@@ -577,13 +577,13 @@ export declare function register_hook(hookID: HookID): void;
  * The defines to use for the `hookID` are in **sfall.h**.
  * 
  */
-export declare function register_hook_proc(hookID: HookID, procedure: any): void;
+export declare function register_hook_proc(hookID: HookID, procedure: (() => void) | 0): void;
 
 /**
  * Works the same as `register_hook_proc`, except that it registers the current script at the end of the hook script execution chain (i.e. the script will be executed after all previously registered scripts for the same hook, including the `hs_<name>.int` script). In addition, all scripts hooked to a single hook point with this function are executed in the exact order of how they were registered. In the case of using `register_hook` and `register_hook_proc` functions, scripts are executed in reverse order of how they were registered.
  * **The execution chain of script procedures for a hook is as follows:** 1. Procedures registered with `register_hook` and `register_hook_proc` functions (executed in reverse order of registration). 2. The `hs_<name>.int` script. 3. Procedures registered with the `register_hook_proc_spec` function (executed in the exact order of registration).
  */
-export declare function register_hook_proc_spec(hookID: HookID, proc: Function): void;
+export declare function register_hook_proc_spec(hookID: HookID, proc: () => void): void;
 
 // =============================================================================
 // Interface
@@ -1064,7 +1064,7 @@ export declare function get_sfall_arg(): any;
 /**
  * Returns all hook arguments as a new temp array.
  */
-export declare function get_sfall_args(): number;
+export declare function get_sfall_args(): SfallList<unknown>;
 
 /**
  * Changes argument value. The argument number (`argNum`) is 0-indexed. This is useful if you have several hook scripts attached to one hook point (see `register_hook_proc`).

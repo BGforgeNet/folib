@@ -21,6 +21,8 @@ import { SSL_RESERVED_WORDS, SFALL_RESERVED_WORDS } from './reserved-words.js';
 const IGNORE_UNUSED = [
     'barter_init_p_proc',
     'barter_p_proc',
+    'combat_is_over_p_proc',
+    'combat_is_starting_p_proc',
     'combat_p_proc',
     'create_p_proc',
     'critter_p_proc',
@@ -28,11 +30,13 @@ const IGNORE_UNUSED = [
     'description_p_proc',
     'destroy_p_proc',
     'drop_p_proc',
+    'is_dropping_p_proc',
     'look_at_p_proc',
     'map_enter_p_proc',
     'map_exit_p_proc',
     'map_update_p_proc',
     'pickup_p_proc',
+    'push_p_proc',
     'spatial_p_proc',
     'start',
     'talk_p_proc',
@@ -48,15 +52,18 @@ const IGNORE_UNUSED = [
 /** TypeScript/JS syntax that breaks transpilation or produces broken SSL */
 const TSSL_FORBIDDEN_SYNTAX = [
     ['ArrowFunctionExpression', 'Arrow functions are not supported. Use regular function declarations.'],
+    ['FunctionExpression', 'Function expressions are not supported. Use regular function declarations.'],
     ['TemplateLiteral', 'Template literals are not supported. Use string concatenation with +.'],
+    ['Literal[regex]', 'Regular expressions are not supported in SSL.'],
     ['ChainExpression', 'Optional chaining (?.) is not supported in SSL.'],
     ["LogicalExpression[operator='??']", 'Nullish coalescing (??) is not supported. Use explicit null/0 checks.'],
     ['SpreadElement', 'Spread operator (...) is not supported in SSL.'],
     ["BinaryExpression[operator='**']", 'Exponentiation (**) is not supported. Use power() or manual multiplication.'],
+    [":matches(BinaryExpression[operator='>>'], BinaryExpression[operator='>>>'])", 'Right shifts are not supported in SSL. For a nonnegative value, divide by a power of two.'],
     ['Property[shorthand=true]', 'Shorthand properties ({x}) are not supported. Use explicit {x: x}.'],
     ['ArrayPattern:not(ForOfStatement ArrayPattern)', 'Array destructuring is not supported. Access elements by index. (for-of [k,v] is OK)'],
     ['ObjectPattern', 'Object destructuring is not supported. Access properties explicitly.'],
-    ["UnaryExpression[operator='typeof']", 'typeof is not supported. Use typeof_() sfall function.'],
+    ["UnaryExpression[operator='typeof']", 'typeof is not supported. Use the sfall_typeof() function.'],
     ["BinaryExpression[operator='instanceof']", 'instanceof is not supported in SSL.'],
     ['NewExpression', 'new keyword is not supported. SSL has no constructors.'],
     ['AwaitExpression', 'await is not supported. SSL is synchronous.'],
@@ -68,6 +75,8 @@ const TSSL_FORBIDDEN_SYNTAX = [
     ['ClassDeclaration', 'Classes are not supported in SSL.'],
     ['ClassExpression', 'Classes are not supported in SSL.'],
     ['TaggedTemplateExpression', 'Tagged templates are not supported in SSL.'],
+    ['TryStatement', 'try/catch/finally is not supported in SSL.'],
+    ['ForStatement > VariableDeclaration.init[declarations.length>1]', 'Declare only one variable in a for initializer. Move the others above the loop.'],
 ];
 /** JS globals not available in the SSL runtime */
 const JS_UNAVAILABLE_GLOBALS = [
@@ -81,13 +90,22 @@ const JS_UNAVAILABLE_GLOBALS = [
     ['Proxy', 'Proxy is not available in SSL runtime.'],
     ['Reflect', 'Reflect is not available in SSL runtime.'],
     ['Set', 'Set is not available in SSL runtime.'],
+    ['Symbol', 'Symbol is not available in SSL runtime.'],
+    ['WeakMap', 'WeakMap is not available in SSL runtime.'],
+    ['WeakSet', 'WeakSet is not available in SSL runtime.'],
 ];
 function buildReservedWordRules() {
     const allWords = [...new Set([...SSL_RESERVED_WORDS, ...SFALL_RESERVED_WORDS])];
-    return allWords.map(name => ({
-        selector: `:matches(VariableDeclarator[id.name='${name}'], FunctionDeclaration[id.name='${name}'], Property[key.name='${name}'])`,
-        message: `'${name}' is a reserved word in SSL and cannot be used as a variable/function/parameter name.`,
-    }));
+    return allWords.flatMap(name => [
+        {
+            selector: `:matches(VariableDeclarator[id.name='${name}'], FunctionDeclaration[id.name='${name}'], FunctionDeclaration > Identifier.params[name='${name}'], FunctionDeclaration > AssignmentPattern.params > Identifier.left[name='${name}'], FunctionDeclaration > RestElement.params > Identifier.argument[name='${name}'])`,
+            message: `'${name}' is a reserved word in SSL and cannot be used as a variable/function/parameter name.`,
+        },
+        {
+            selector: `MemberExpression[computed=false][property.name='${name}']`,
+            message: `Use ["${name}"] to access a map key that is a reserved word in SSL.`,
+        },
+    ]);
 }
 /**
  * Create an ESLint flat config array for TSSL projects.
@@ -116,7 +134,7 @@ export default function tsslConfig(options) {
         rules: {
             'unused-imports/no-unused-imports': 'error',
             '@typescript-eslint/no-unused-vars': ['warn', {
-                    varsIgnorePattern: `^(${IGNORE_UNUSED.join('|')}|_)`,
+                    varsIgnorePattern: `^(?:${IGNORE_UNUSED.join('|')})$|^_`,
                     argsIgnorePattern: '^_',
                 }],
             '@typescript-eslint/no-explicit-any': 'off',
@@ -131,6 +149,6 @@ export default function tsslConfig(options) {
             ],
         },
     }, {
-        ignores: ['node_modules/**', '**/*.mjs', 'source/*.ts', ...ignores],
+        ignores: ['node_modules/**', '**/*.mjs', ...ignores],
     });
 }

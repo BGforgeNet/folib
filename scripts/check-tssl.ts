@@ -10,16 +10,16 @@
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import ts from "typescript";
 
 const ROOT = join(import.meta.dirname, "..");
 
 // Pinned so a drift in tssl's own recognized-procedure table doesn't register as a folib regression (or mask
 // one); bump deliberately when adopting a new tssl release.
-const TSSL_VERSION = "0.5.1";
+const TSSL_VERSION = "0.6.0";
 
-// Correct folib declarations tssl@0.5.1 still can't compile, for reasons outside folib:
+// Correct folib declarations TSSL still can't compile, for reasons outside folib:
 // - town_map is Fallout 1 only; tssl has no way to target Fallout 1 (always compiles for Fallout 2).
 // - string_format_array is sfall.h's `sprintf_array(fmt, arr)`, which is not an opcode or a #define but a
 //   ~50-line hand-written SSL procedure (lib.strings.h) folib has never ported to TypeScript.
@@ -212,8 +212,27 @@ function main(): void {
             writeFileSync(join(workDir, `check-${chunkCount}.tssl`), renderChunk(chunk));
             chunkCount++;
         }
-        console.log(`Compiling ${chunkCount} fixture file(s) with @bgforge/tssl@${TSSL_VERSION} (pnpm dlx, not a project dependency)...`);
-        execFileSync("pnpm", ["dlx", `@bgforge/tssl@${TSSL_VERSION}`, ".", "-r", "--ssl"], {
+        writeFileSync(join(workDir, "hook-types.tssl"), `
+import { display_msg } from "folib";
+import { get_sfall_args, HOOK_TOHIT, len_array, register_hook_proc, register_hook_proc_spec } from "folib/sfall";
+
+function hook_handler(): void {
+    display_msg("" + len_array(get_sfall_args()));
+}
+
+function start(): void {
+    register_hook_proc(HOOK_TOHIT, hook_handler);
+    register_hook_proc_spec(HOOK_TOHIT, hook_handler);
+    register_hook_proc(HOOK_TOHIT, 0);
+}
+`);
+        chunkCount++;
+        const candidate = process.env.FOLIB_TSSL_BIN;
+        const published = `@bgforge/tssl@${TSSL_VERSION}`;
+        const compiler = candidate ? resolve(candidate) : "pnpm";
+        const args = candidate ? [] : ["dlx", published];
+        console.log(`Compiling ${chunkCount} fixture file(s) with ${candidate ? compiler : published}...`);
+        execFileSync(compiler, [...args, ".", "-r", "--ssl"], {
             cwd: workDir,
             stdio: "inherit",
         });

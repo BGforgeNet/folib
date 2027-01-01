@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Check more unsupported TSSL syntax and allow named map keys accessed with brackets.
+- Recognize the remaining engine callbacks and lint shared `source/*.ts` modules.
+- Type `get_sfall_args()` as a temporary list and check the procedure passed to hook registration functions.
+
 ## 0.6.0
 
 - Fix `intface_redraw`: the 0.5.0 change requiring a `winType` argument was wrong, and TS-level optional
