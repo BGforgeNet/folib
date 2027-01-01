@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - Check more unsupported TSSL syntax and allow named map keys accessed with brackets.
 - Recognize the remaining engine callbacks and lint shared `source/*.ts` modules.
